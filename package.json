@@ -7,11 +7,15 @@
     "dev": "vite",
     "build": "tsc -b && vite build && vite build --ssr src/Home.tsx --outDir dist-ssr && node prerender.mjs",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predev": "node pack-avr.mjs",
+    "prebuild": "node pack-avr.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "@silinx/avr-gcc": "0.1.0",
+    "avr8js": "^0.21.1",
     "lucide-react": "^1.94.0",
     "monaco-editor": "^0.53.0",
     "react": "^19.3.1",

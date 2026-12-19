@@ -49,7 +49,15 @@ function chip(x: number, y: number, n: number) {
     </g>
   );
 }
-function Electronic({ p, down }: { p: Part; down: boolean }) {
+function Electronic({
+  p,
+  down,
+  brightness,
+}: {
+  p: Part;
+  down: boolean;
+  brightness: number;
+}) {
   const { kind: k, color } = p,
     { w, h } = catalog[k],
     c = w / 2;
@@ -192,7 +200,30 @@ function Electronic({ p, down }: { p: Part; down: boolean }) {
             fill="none"
             strokeWidth="4"
           />
-          <path d="M6 53V26a23 23 0 0 1 46 0v27Z" fill={color} opacity=".88" />
+          {brightness > 0 && (
+            <circle
+              cx={29}
+              cy={30}
+              r={48}
+              fill={color}
+              opacity={0.34 * brightness}
+              style={{ filter: "blur(6px)" }}
+            />
+          )}
+          <path
+            d="M6 53V26a23 23 0 0 1 46 0v27Z"
+            fill={color}
+            opacity={0.5 + 0.5 * brightness}
+          />
+          {brightness > 0 && (
+            <circle
+              cx="29"
+              cy="29"
+              r="17"
+              fill="#fffbd7"
+              opacity={0.94 * Math.sqrt(brightness)}
+            />
+          )}
           {box(2, 49, 54, 8, color)}
           {box(12, 15, 7, 24, "#ffffff9a", 4)}
         </>
@@ -452,17 +483,19 @@ function Industrial({ p, on, down }: { p: Part; on: boolean; down: boolean }) {
 export default function Art({
   p,
   on = false,
+  brightness = 0,
   down = false,
 }: {
   p: Part;
   on?: boolean;
+  brightness?: number;
   down?: boolean;
 }) {
   const { mode, pins, w, h } = catalog[p.kind];
   return (
     <g>
       {mode === "iot" ? (
-        <Electronic p={p} down={down} />
+        <Electronic p={p} down={down} brightness={brightness} />
       ) : (
         <Industrial p={p} on={on} down={down} />
       )}

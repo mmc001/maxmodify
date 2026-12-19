@@ -1,8 +1,8 @@
-﻿# MaxModify
+# MaxModify
 
 [IoT workspace](https://mmc001.github.io/maxmodify/#/iot) · [Electrical control workspace](https://mmc001.github.io/maxmodify/#/electrical)
 
-MaxModify is a static React, TypeScript and Vite application. Circuit edits, DC calculations, source files and captures stay in the browser.
+MaxModify is a static React, TypeScript and Vite application. Circuit edits, Arduino compilation, AVR execution, DC calculations, source files and captures stay in the browser.
 
 ## Wiring
 
@@ -42,7 +42,35 @@ This is an idealized DC continuity model. AC sources, motors and timer relays su
 
 Drag the split bar to resize Monaco or the Serial Monitor header to adjust its height. On narrow screens the code panel starts collapsed. Use the code icon to open it. Edit the Arduino C++ sketch and library list directly. For diagram JSON changes, choose **Apply** to validate and commit the graph before saving or leaving the editor.
 
-Arduino execution and serial I/O are unavailable. The IoT workspace edits wiring and code only. [AVR8js](https://github.com/wokwi/avr8js) accepts compiled AVR machine code. An entirely local implementation would need an AVR compiler and linker running in the browser, Arduino core and library assets, and an adapter between emulated pins, peripheral models and the net graph. [Arduino CLI](https://github.com/arduino/arduino-cli) is a native development tool. No remote compiler, fake output or server dependency is used.
+### Run an Uno sketch
+
+Place **one Arduino Uno R3**. Wire D3 to terminal 1 of a 220 ohm resistor, terminal 2 to LED A, and LED K to GND3. Enter this sketch and choose **Run**. Use **Stop** to terminate the worker and clear the outputs. Edits to the sketch take effect on the next run.
+
+```cpp
+const int LED_PIN = 3;
+void setup() {
+  Serial.begin(9600);
+  pinMode(LED_PIN, OUTPUT);
+}
+void loop() {
+  digitalWrite(LED_PIN, HIGH);
+  Serial.println(millis());
+  delay(1000);
+  digitalWrite(LED_PIN, LOW);
+  delay(1000);
+}
+```
+
+The first run downloads about 6 MB of static compiler files. A Web Worker runs AVR GCC 7.3.0 in WebAssembly with Arduino AVR core 1.8.8 and passes the resulting Intel HEX to a separate [AVR8js](https://github.com/wokwi/avr8js) worker. The browser executes ATmega328P instructions with a 16 MHz target clock. Timing can lag on slower devices and in background tabs. No sketch is sent to a server. A modern browser with module workers, WebAssembly and gzip DecompressionStream is required.
+
+- The compiler supports Arduino C++ sketches with setup, loop, functions, constants, arithmetic, branches, loops, millis, delay and digital I/O. Serial.begin, print and println use the emulated USART. The monitor keeps the latest 8192 characters. There is no serial input.
+- GPIO D0 through D13, the 5V rail, GND, GND2 and GND3, resistors, LEDs, push buttons and breadboard strips participate in the digital model. Buttons join pins 1 and 3 on one side and 2 and 4 on the other. Press to connect both sides. Floating inputs default low. Internal pull-ups are modeled as weak sources.
+- The solver uses the lowest series resistance path to each rail and estimates relative brightness for individual LED branches. It suppresses unprotected LEDs and stops on direct opposing outputs. This is an approximation for digital circuits. It does not solve analog networks, parallel current sharing, LED chains, PWM brightness, ADC, external sensors, other peripherals or ESP32 firmware.
+- Only one sketch file is compiled. libraries.txt is informational. No automatic package installation or support for arbitrary external libraries. Compilation and link errors appear in the monitor. Successful compilation alone does not imply support for every hardware peripheral.
+
+### Compiler distribution
+
+The build packages [@silinx/avr-gcc 0.1.0](https://www.npmjs.com/package/@silinx/avr-gcc/v/0.1.0) as a separate compiler worker. Unmodified compiler JavaScript sources are published under [avr/src](https://mmc001.github.io/maxmodify/avr/src/index.js) and available in the npm package under [AGPL-3.0-only](https://www.gnu.org/licenses/agpl-3.0.html). See the [toolchain source and license information](https://mmc001.github.io/maxmodify/avr/LICENSES/SOURCES.md) and [AVR8js license](https://mmc001.github.io/maxmodify/avr/LICENSES/avr8js.txt). The compiler loader initializes its own packaged Emscripten tools. User text is exclusively supplied as a sketch file in memory.
 
 ## Files and captures
 
@@ -52,6 +80,6 @@ IndexedDB holds one current project per workspace in this browser. **Save Projec
 
 Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open the printed URL including `/maxmodify/`.
 
-Run `npm run lint`, `npm run build`, and `node smoke.mjs --video`. The tests launch Microsoft Edge through Playwright by default. Set BROWSER_CHANNEL to chrome to use Google Chrome. Run `node smoke.mjs --live` to verify the deployed version in an isolated browser context.
+Run `npm run lint`, `npm run build`, `node smoke.mjs --video`, and `node uno-test.mjs`. Add `--live` to the Uno test for the deployed build. The tests launch Microsoft Edge through Playwright by default. Set BROWSER_CHANNEL to chrome to use Google Chrome. Run `node smoke.mjs --live` to verify the deployed version in an isolated browser context.
 
 The GitHub Actions workflow publishes dist to Pages on pushes to main. The hash routes use the same static entry point.

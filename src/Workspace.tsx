@@ -46,11 +46,13 @@ import { store, download } from "./storage";
 import { capture } from "./capture";
 import { off, solve } from "./engine";
 import { router } from "./routing";
+import { useUno } from "./useUno";
 import Art from "./Art";
 import "./workspace.css";
 const Editor = lazy(() => import("./Editor"));
 class EditorBoundary extends Component<{
   children: ReactNode;
+  monitor: string;
   code: string;
   edit: (code: string) => void;
 }> {
@@ -71,11 +73,25 @@ class EditorBoundary extends Component<{
           value={this.props.code}
           onChange={(e) => this.props.edit(e.target.value)}
         />
+        <div className="monitor" style={{ height: 155 }}>
+          <div>Serial Monitor</div>
+          <code>{this.props.monitor}</code>
+        </div>
       </div>
     );
   }
 }
-const controls = ["no", "nc", "estop", "select", "cb1", "cb2", "cb3", "ol"];
+const controls = [
+  "button",
+  "no",
+  "nc",
+  "estop",
+  "select",
+  "cb1",
+  "cb2",
+  "cb3",
+  "ol",
+];
 const palette = [
   "#15865e",
   "#e13e46",
@@ -131,7 +147,9 @@ export default function Workspace({ mode }: { mode: Mode }) {
   const [notice, tell] = useState("");
   const [confirm, ask] = useState(false);
   const [recording, record] = useState(false);
-  const [run, start] = useState(false);
+  const [dc, start] = useState(false);
+  const uno = useUno();
+  const run = iot ? uno.active : dc;
   const [pressed, push] = useState<string[]>([]);
   const [state, power] = useState(off);
   const [available, setAvailable] = useState([false, false]);
@@ -373,6 +391,10 @@ export default function Workspace({ mode }: { mode: Mode }) {
   }
   function operate(next: string[]) {
     push(next);
+    if (iot) {
+      uno.press(next);
+      return;
+    }
     power((old) => solve(project, next, old.on));
   }
   function down(e: PE<SVGSVGElement>) {
@@ -410,7 +432,7 @@ export default function Workspace({ mode }: { mode: Mode }) {
           ? pressed.filter((s) => s !== device.id)
           : [...pressed, device.id],
       );
-      if (["no", "nc"].includes(device.kind))
+      if (["no", "nc", "button"].includes(device.kind))
         drag.current = { origin, pan: view, before, button: device.id };
       return;
     }
@@ -449,6 +471,11 @@ export default function Workspace({ mode }: { mode: Mode }) {
   function toggleRun() {
     cancel();
     push([]);
+    if (iot) {
+      if (run) uno.stop();
+      else uno.run(project);
+      return;
+    }
     power(run ? off : solve(project, [], []));
     start(!run);
   }
@@ -567,8 +594,8 @@ export default function Workspace({ mode }: { mode: Mode }) {
         <i />
         <button
           className="run"
-          title={iot ? "Arduino execution unavailable" : "Run"}
-          disabled={iot || run}
+          title="Run"
+          disabled={run || !ready}
           onClick={toggleRun}
         >
           <Play />
@@ -637,12 +664,15 @@ export default function Workspace({ mode }: { mode: Mode }) {
           <>
             <div className="editor" style={{ width: split + "%" }}>
               <EditorBoundary
+                monitor={uno.monitor}
                 code={project.code}
                 edit={(code) => setProject({ ...project, code })}
               >
                 <Suspense fallback="Loading editor…">
                   <Editor
                     key={version}
+                    monitor={uno.monitor}
+                    running={run}
                     project={project}
                     update={(p) => {
                       if (p.parts !== parts) {
@@ -731,13 +761,16 @@ export default function Workspace({ mode }: { mode: Mode }) {
             >
               {parts.map((p) => {
                 const { w, h, name } = catalog[p.kind];
-                const on = state.on.includes(p.id),
+                const on = iot
+                    ? Boolean(uno.brightness[p.id])
+                    : state.on.includes(p.id),
                   active = pressed.includes(p.id);
                 return (
                   <g
                     key={p.id}
                     data-part={p.id}
                     data-on={on}
+                    data-brightness={uno.brightness[p.id] ?? 0}
                     transform={`translate(${p.x} ${p.y}) rotate(${p.angle} ${w / 2} ${h / 2})`}
                     style={{
                       cursor: run
@@ -765,7 +798,12 @@ export default function Workspace({ mode }: { mode: Mode }) {
                         strokeDasharray={on ? "" : "5 3"}
                       />
                     )}
-                    <Art p={p} on={on} down={active} />
+                    <Art
+                      p={p}
+                      on={on}
+                      brightness={uno.brightness[p.id]}
+                      down={active}
+                    />
                   </g>
                 );
               })}
@@ -816,7 +854,9 @@ export default function Workspace({ mode }: { mode: Mode }) {
               )}
               {parts.map((p) => {
                 const { w, h } = catalog[p.kind];
-                const on = state.on.includes(p.id);
+                const on = iot
+                  ? Boolean(uno.brightness[p.id])
+                  : state.on.includes(p.id);
                 return (
                   <g
                     key={p.id}
@@ -1006,10 +1046,10 @@ export default function Workspace({ mode }: { mode: Mode }) {
             state.error ||
             (draft
               ? "Click a pin to finish • Click canvas to bend • Esc cancels"
-              : run
-                ? "DC live • Hold buttons or toggle switches"
-                : iot
-                  ? "Arduino execution unavailable • Wiring only"
+              : iot
+                ? uno.status
+                : run
+                  ? "DC live • Hold buttons or toggle switches"
                   : "24 V DC simulation • AC equipment is wiring only")}
         </span>
         <span>

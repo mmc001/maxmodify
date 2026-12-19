@@ -46,11 +46,19 @@ function File({
 }
 export default function Editor({
   project,
+  monitor,
+  running,
   update,
 }: {
   project: Project;
+  monitor: string;
+  running: boolean;
   update: (d: Project) => void;
 }) {
+  const log = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [monitor]);
   const [tab, setTab] = useState(0);
   const [revision, refresh] = useState(0);
   const [draft, setDraft] = useState<string | null>(null);
@@ -88,7 +96,9 @@ export default function Editor({
       {draft !== null && (
         <div className="tabs">
           {error ? "Invalid circuit" : "Unsaved diagram"}
-          <button onClick={apply}>Apply</button>
+          <button disabled={running} onClick={apply}>
+            Apply
+          </button>
           <button
             onClick={() => {
               setDraft(null);
@@ -110,7 +120,7 @@ export default function Editor({
             : update({ ...project, [tab === 0 ? "code" : "libraries"]: text })
         }
       />
-      <div className="monitor" style={{ height }}>
+      <div ref={log} className="monitor" style={{ height }}>
         <div
           onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={(e) => {
@@ -125,7 +135,12 @@ export default function Editor({
         >
           Serial Monitor
         </div>
-        <code>Arduino execution unavailable. No serial device connected.</code>
+        <code>
+          {monitor ||
+            (running
+              ? "Waiting for serial output?"
+              : "Run a sketch to see serial output.")}
+        </code>
       </div>
     </aside>
   );

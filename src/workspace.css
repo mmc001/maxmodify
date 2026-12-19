@@ -124,6 +124,9 @@
   background: #f9fbfe;
 }
 .monitor div {
+  position: sticky;
+  top: 0;
+  background: #f9fbfe;
   font-weight: bold;
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
@@ -131,6 +134,9 @@
   touch-action: none;
 }
 .monitor code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
   display: block;
   color: #697995;
   padding: 14px;
