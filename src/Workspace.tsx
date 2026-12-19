@@ -1,5 +1,7 @@
-﻿import {
+import {
   lazy,
+  Component,
+  type ReactNode,
   useMemo,
   Suspense,
   useState,
@@ -47,6 +49,32 @@ import { router } from "./routing";
 import Art from "./Art";
 import "./workspace.css";
 const Editor = lazy(() => import("./Editor"));
+class EditorBoundary extends Component<{
+  children: ReactNode;
+  code: string;
+  edit: (code: string) => void;
+}> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="source">
+        <p style={{ padding: 12 }}>
+          Monaco could not load. Basic sketch editing is available.
+        </p>
+        <textarea
+          style={{ flex: 1, padding: 12, fontFamily: "monospace" }}
+          aria-label="sketch.ino"
+          value={this.props.code}
+          onChange={(e) => this.props.edit(e.target.value)}
+        />
+      </div>
+    );
+  }
+}
 const controls = ["no", "nc", "estop", "select", "cb1", "cb2", "cb3", "ol"];
 const palette = [
   "#15865e",
@@ -608,18 +636,23 @@ export default function Workspace({ mode }: { mode: Mode }) {
         {iot && code && ready && (
           <>
             <div className="editor" style={{ width: split + "%" }}>
-              <Suspense fallback="Loading editor…">
-                <Editor
-                  key={version}
-                  project={project}
-                  update={(p) => {
-                    if (p.parts !== parts) {
-                      change(p);
-                      cancel();
-                    } else setProject(p);
-                  }}
-                />
-              </Suspense>
+              <EditorBoundary
+                code={project.code}
+                edit={(code) => setProject({ ...project, code })}
+              >
+                <Suspense fallback="Loading editor…">
+                  <Editor
+                    key={version}
+                    project={project}
+                    update={(p) => {
+                      if (p.parts !== parts) {
+                        change(p);
+                        cancel();
+                      } else setProject(p);
+                    }}
+                  />
+                </Suspense>
+              </EditorBoundary>
             </div>
             <div
               className="split"

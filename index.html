@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -8,7 +8,30 @@
     <title>MaxModify | Simulation Lab</title>
   </head>
   <body>
+    <noscript>Enable JavaScript to use the simulators.</noscript>
+    <div id="startup" role="status" hidden style="padding:14px;text-align:center;background:#fff4df;color:#27364d">
+      The simulator could not load. <a id="retry" style="display:inline;text-decoration:underline" href="">Try again</a>
+    </div>
     <div id="root"></div>
+    <script>
+      (function () {
+        var notice = document.getElementById('startup');
+        var retry = document.getElementById('retry');
+        function showRetry() {
+          var url = new URL(location.href);
+          url.searchParams.set('refresh', Date.now());
+          retry.href = url.href;
+          notice.hidden = false;
+        }
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target.tagName === 'SCRIPT' && e.target.type === 'module') showRetry();
+        }, true);
+        window.addEventListener('hashchange', function () { if (!notice.hidden) showRetry() });
+        setTimeout(function () {
+          if (document.querySelector('[data-static-home]')) showRetry();
+        }, 10000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

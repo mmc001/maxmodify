@@ -1,4 +1,4 @@
-﻿import { chromium } from "@playwright/test";
+import { chromium } from "@playwright/test";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -43,7 +43,7 @@ async function add(...kinds) {
   }
 }
 async function launch(name, mode) {
-  await page.getByRole("button", { name: "Launch " + name }).click();
+  await page.getByRole("link", { name: "Launch " + name }).click();
   await page.waitForURL(url + "#/" + mode);
   await el(".loading").waitFor({ state: "hidden" });
   assert.equal(await el("dialog").count(), 0);
@@ -64,6 +64,39 @@ async function capture(name) {
   if (!live) await page.screenshot({ path: "node_modules/" + name + ".png" });
 }
 try {
+  const plain = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  });
+  await plain.goto(url);
+  await plain.getByRole("heading", { name: "Choose a simulator" }).waitFor();
+  assert.equal(await plain.locator("a.launch").count(), 2);
+  assert.equal(await plain.locator("svg.art").count(), 2);
+  await plain.close();
+  const blocked = await browser.newPage();
+  blocked.setDefaultTimeout(15000);
+  await blocked.route("**/assets/index-*.js", (route) => route.abort());
+  await blocked.goto(url);
+  await blocked.locator("h1").waitFor();
+  await blocked.locator("#retry").waitFor();
+  await blocked.unroute("**/assets/index-*.js");
+  await blocked.locator("#retry").click();
+  await blocked.locator("[data-static-home]").waitFor({ state: "detached" });
+  await blocked.locator("h1").waitFor();
+  await blocked.close();
+  const editor = await browser.newPage();
+  await editor.route("**/assets/Editor-*.js", (r) => r.abort());
+  await editor.goto(url + "#/iot");
+  await editor
+    .locator("textarea[aria-label='sketch.ino']")
+    .fill("void setup(){}");
+  await editor.locator(".bar .add").click();
+  await editor.locator("[data-add=uno]").click();
+  await editor.locator("[data-part=uno1]").waitFor();
+  await editor.close();
+  console.log(
+    "Static homepage, blocked script retry and basic editor recovery passed",
+  );
   const response = await page.goto(url);
   assert.equal(response.status(), 200);
   await launch("IoT Simulator", "iot");

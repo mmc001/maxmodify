@@ -1,4 +1,4 @@
-﻿*{box-sizing:border-box}
+*{box-sizing:border-box}
 :root{font:16px 'Manrope Variable',sans-serif;color:#101e36;background:#f7f9fd;--blue:#2159ec}
 body{margin:0}
 #root{min-height:100vh;display:flex;flex-direction:column}
@@ -9,8 +9,8 @@ nav,footer{justify-content:space-between;height:76px}
 strong{font-size:23px;font-weight:850;letter-spacing:-1px}
 img{width:37px}
 button,a{font:inherit;font-weight:750;font-size:15px;cursor:pointer;text-decoration:none}
-button{border:none;padding:14px 20px;border-radius:10px;color:white;background:var(--blue);transition:filter .18s}
-button:hover{filter:brightness(.91)}
+button,.body .launch{border:none;padding:14px 20px;border-radius:10px;color:white;background:var(--blue);transition:filter .18s}
+button:hover,.launch:hover{filter:brightness(.91)}
 button:disabled{opacity:.4;cursor:default}
 .guide,.close{color:#354661;background:white;border:1px solid #dae0ed;padding:10px 14px;font-size:14px}
 main{padding:54px 0 60px}
@@ -31,9 +31,9 @@ h2{margin:0 0 12px;font-size:clamp(21px,2.1vw,27px);letter-spacing:-.04em;line-h
 h2 svg{color:var(--blue);flex:none}
 .amber svg:not(.art){color:#c16500}
 .body p{margin-bottom:26px}
-.body button{margin-top:auto;justify-content:space-between}
-.amber button{background:#ffb32c;color:#302006}
-.amber button svg:not(.art){color:inherit}
+.body .launch{font-size:15px;gap:10px;margin-top:auto;justify-content:space-between}
+.amber .launch{background:#ffb32c;color:#302006}
+.amber .launch svg:not(.art){color:inherit}
 footer{border-top:1px solid #dee5f0;margin:0 auto;color:#63718a;font-size:14px}
 a{color:#40506c;font-size:14px;gap:4px}
 a:hover{color:var(--blue)}
