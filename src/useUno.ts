@@ -1,12 +1,14 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { prepare, type Displays } from "./boards";
+import { useEffect, useRef, useState } from "react";
 import type { Project } from "./model";
 import UnoWorker from "./uno.worker?worker";
 
 export function useUno() {
   const sim = useRef<Worker | null>(null);
   const worker = useRef<Worker | null>(null);
+  const [displays, show] = useState<Displays>({});
   const [active, setActive] = useState(false);
-  const [status, setStatus] = useState("Uno ready");
+  const [status, setStatus] = useState("Ready");
   const [brightness, light] = useState<Record<string, number>>({});
   const [serial, print] = useState("");
   const [diagnostics, report] = useState("");
@@ -27,6 +29,7 @@ export function useUno() {
     clearTimeout(limit.current);
     setActive(false);
     light({});
+    show({});
     setStatus("Stopped");
   }
   function fail(message: string) {
@@ -47,10 +50,16 @@ export function useUno() {
     stop();
     print("");
     report("");
-    if (parts.filter((p) => p.kind === "uno").length !== 1) {
-      fail("Place exactly one Arduino Uno R3 to run.");
+    let prepared: ReturnType<typeof prepare>;
+    try {
+      prepared = prepare({ parts, wires });
+    } catch (e) {
+      fail(String(e));
       return;
     }
+    const mode = prepared.mapping
+      ? "ESP32 Arduino API / AVR compatibility"
+      : "Uno running / 16 MHz";
     const unsupported = libraries
       .split(/\r?\n/)
       .map((line) => line.split("#")[0].trim())
@@ -60,6 +69,11 @@ export function useUno() {
           ![
             "dht sensor library",
             "adafruit unified sensor",
+            "servo",
+            "esp32servo",
+            "ultrasonic",
+            "liquidcrystal_i2c",
+            "liquidcrystal i2c",
             "wire",
             "spi",
           ].includes(name.toLowerCase()),
@@ -72,7 +86,7 @@ export function useUno() {
     setActive(true);
     try {
       const compiler = new Worker(
-        import.meta.env.BASE_URL + "avr/compiler.mjs?v=dht1",
+        import.meta.env.BASE_URL + "avr/compiler.mjs?v=boards1",
         { type: "module" },
       );
       watch(compiler);
@@ -92,7 +106,7 @@ export function useUno() {
           const runtime = new UnoWorker();
           watch(runtime);
           sim.current = runtime;
-          setStatus("Uno running • 16 MHz");
+          setStatus(mode);
           runtime.onmessage = ({ data }) => {
             if (worker.current !== runtime) return;
             if (data.error) {
@@ -100,22 +114,26 @@ export function useUno() {
               return;
             }
             light(data.brightness);
+            show(data.displays);
             const warnings = data.warnings.join("\n");
             report([note, warnings].filter(Boolean).join("\n"));
-            setStatus(data.warnings[0] || "Uno running • 16 MHz");
+            setStatus(data.warnings[0] || mode);
             if (data.serial) print((s) => (s + data.serial).slice(-8192));
           };
-          runtime.postMessage({ hex: data.hex, circuit: { parts, wires } });
+          runtime.postMessage({ hex: data.hex, circuit: prepared.circuit });
         } catch (e) {
           fail(String(e));
         }
       };
-      compiler.postMessage(code);
+      compiler.postMessage({ code, mapping: prepared.mapping });
     } catch (e) {
       fail(String(e));
     }
   }
   return {
+    displays,
+    adjust: (id: string, value: number) =>
+      sim.current?.postMessage({ setting: { id, value } }),
     active,
     run,
     stop,

@@ -1,3 +1,5 @@
+import { peripherals } from "./peripherals";
+import { AVRADC, adcConfig } from "avr8js";
 import { dhtBus } from "./dht";
 import {
   AVRIOPort,
@@ -41,23 +43,70 @@ function execute(hex: string, circuit: Circuit) {
     new AVRTimer(cpu, timer);
   const b = new AVRIOPort(cpu, portBConfig),
     d = new AVRIOPort(cpu, portDConfig);
-  new AVRIOPort(cpu, portCConfig);
+  const c = new AVRIOPort(cpu, portCConfig);
+  const adc = new AVRADC(cpu, adcConfig);
   const serial = new AVRUSART(cpu, usart0Config, 16000000);
   const output: number[] = [];
   const decoder = new TextDecoder();
   serial.onByteTransmit = (byte) => {
     if (output.length < 8192) output.push(byte);
   };
-  const pins = Array.from({ length: 14 }, (_, i) => ({
-    port: i < 8 ? d : b,
-    index: i % 8,
+  const pins = Array.from({ length: 20 }, (_, i) => ({
+    port: i < 8 ? d : i < 14 ? b : c,
+    index: i < 14 ? i % 8 : i - 14,
   }));
   const dht = dhtBus(cpu, pins);
   let state: ReturnType<typeof resolve>;
   let dirty = false;
+  const external = peripherals(cpu, pins, () => {
+    dirty = true;
+  });
+  let pressed: string[] = [],
+    closed: string[] = [];
+  // Integrate fast PWM transitions in AVR cycles; preserve single digital edges.
+  let lastCycle = 0,
+    frameStart = 0;
+  const exposure = new Map<
+    string,
+    { total: number; edges: number; value: number }
+  >();
+  function accumulate() {
+    for (const item of exposure.values())
+      item.total += item.value * (cpu.cycles - lastCycle);
+    lastCycle = cpu.cycles;
+  }
+  function frame() {
+    accumulate();
+    const brightness = { ...state.brightness };
+    for (const [id, item] of exposure) {
+      if (item.edges >= 3) {
+        dirty = true; // Settle on the final level if PWM stops.
+        brightness[id] = item.total / Math.max(1, cpu.cycles - frameStart);
+      }
+      item.total = 0;
+      item.edges = 0;
+    }
+    frameStart = cpu.cycles;
+    return brightness;
+  }
   function update() {
     const gpio = pins.map(({ port, index }) => port.pinState(index));
     state = resolve(gpio);
+    if (state.closed.join() !== closed.join()) {
+      closed = state.closed;
+      resolve = unoNet(circuit, pressed, closed);
+      state = resolve(gpio);
+    }
+    accumulate();
+    for (const id of Object.keys(state.brightness))
+      if (!exposure.has(id)) exposure.set(id, { total: 0, edges: 0, value: 0 });
+    for (const [id, item] of exposure) {
+      const value = state.brightness[id] ?? 0;
+      if (value !== item.value) item.edges++;
+      item.value = value;
+    }
+    external.update(state, gpio);
+    state.analog.forEach((v, i) => (adc.channelValues[i] = v));
     dht(state.devices, gpio, state.levels);
     pins.forEach(({ port, index }, i) => {
       if (gpio[i] === PinState.Input || gpio[i] === PinState.InputPullUp)
@@ -65,12 +114,18 @@ function execute(hex: string, circuit: Circuit) {
     });
     dirty = true;
   }
+  c.addListener(update);
   b.addListener(update);
   d.addListener(update);
   update();
   self.onmessage = ({ data }) => {
     try {
-      resolve = unoNet(circuit, data.pressed);
+      if (data.pressed) pressed = data.pressed;
+      if (data.setting) {
+        const item = circuit.parts.find((p) => p.id === data.setting.id);
+        if (item) item.setting = data.setting.value;
+      }
+      resolve = unoNet(circuit, pressed, closed);
       update();
     } catch (e) {
       fail(e);
@@ -93,12 +148,13 @@ function execute(hex: string, circuit: Circuit) {
         cpu.tick();
       }
       if ((dirty || output.length) && now - last >= 16) {
+        dirty = false;
         self.postMessage({
-          brightness: state.brightness,
+          brightness: frame(),
+          displays: external.displays,
           warnings: state.warnings,
           serial: decoder.decode(Uint8Array.from(output), { stream: true }),
         });
-        dirty = false;
         output.length = 0;
         last = now;
       }

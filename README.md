@@ -42,6 +42,28 @@ This is an idealized DC continuity model. AC sources, motors and timer relays su
 
 Drag the split bar to resize Monaco or the Serial Monitor header to adjust its height. On narrow screens the code panel starts collapsed. Use the code icon to open it. Edit the Arduino C++ sketch and library list directly. For diagram JSON changes, choose **Apply** to validate and commit the graph before saving or leaving the editor.
 
+### Choose one board per project
+
+The board on the canvas selects the execution mode. Stop before rewiring. Existing project files remain editable.
+
+- **Arduino Uno R3** uses AVR GCC and AVR8js.
+- **ESP32 DevKit V1** uses an Arduino API compatibility layer. The same AVR toolchain executes the sketch with virtual channels assigned to the wired ESP32 GPIO numbers. Use 23 or D23 for GPIO23. Up to 20 GPIOs can be connected at once. GPIO34, 35, VP (36) and VN (39) are input-only. Unwired GPIOs have no external effect. The underlying CPU, integer sizes, timer allocation, memory limits and timing remain AVR. Native Xtensa firmware, ESP-IDF, networking, Bluetooth, FreeRTOS and ESP-specific PWM APIs are outside this mode.
+
+| Component | How to use it in MaxModify |
+| --- | --- |
+| LED, resistor | Wire a series branch. Use digitalWrite or analogWrite. Fast digital pulses are averaged over display frames. PWM uses the available AVR timer channels. |
+| Breadboard, button | Rows A-E and F-J are separate at each index. Rails run lengthwise. Use INPUT_PULLUP and hold a push button to close it. |
+| Potentiometer | OUT to Uno A0-A5 or ESP32 GPIO32-35, VP or VN. Use analogRead. ESP mode rescales the 10-bit reading to 0-4095. |
+| DHT11, DHT22 | Use DHT.h or DHT_U.h as described below. |
+| HC-SR04 | Connect TRIG and ECHO to separate pins. Send a 10 microsecond trigger and measure ECHO with pulseIn or use Ultrasonic.h and sensor.read(). |
+| LCD 16x2 I2C | Use LiquidCrystal_I2C.h at 0x27 by default. SDA/SCL connect to Uno SDA/SCL or A4/A5, ESP GPIO21/22. Supports init, backlight, clear, setCursor, and print. |
+| Servo | Use Servo.h or ESP32Servo.h and attach/write. The displayed angle follows the measured control pulse. |
+| Relay module | IN controls COM-NC and COM-NO. Select active HIGH or LOW in properties. |
+
+Select a potentiometer or HC-SR04 during Run to adjust its input. The model treats the board supply pins as a common logical source and does not simulate voltage compatibility. These are simulation instructions only.
+
+The build includes the AVR implementation of [Servo 1.3.0](https://github.com/arduino-libraries/Servo/tree/1.3.0) with its license. The headers under devices provide small local implementations of the listed LCD, ultrasonic, and ESP Arduino APIs. They cover the operations above, not every function of third-party libraries.
+
 ### Run an Uno sketch
 
 Place **one Arduino Uno R3**. Wire D3 to terminal 1 of a 220 ohm resistor, terminal 2 to LED A, and LED K to GND3. Enter this sketch and choose **Run**. Use **Stop** to terminate the worker and clear the outputs. Edits to the sketch take effect on the next run.
@@ -65,12 +87,12 @@ The first run downloads about 6 MB of static compiler files. A Web Worker runs A
 
 - The compiler supports Arduino C++ sketches with setup, loop, functions, constants, arithmetic, branches, loops, millis, delay and digital I/O. Serial.begin, print and println use the emulated USART. The monitor keeps the latest 8192 characters. There is no serial input.
 - GPIO D0 through D13, the 5V rail, GND, GND2 and GND3, resistors, LEDs, push buttons and breadboard strips participate in the digital model. Buttons join pins 1 and 3 on one side and 2 and 4 on the other. Press to connect both sides. Floating inputs default low. Internal pull-ups are modeled as weak sources.
-- The solver uses the lowest series resistance path to each rail and estimates relative brightness for individual LED branches. It suppresses unprotected LEDs and stops on direct opposing outputs. This is an approximation for digital circuits. It does not solve analog networks, parallel current sharing, LED chains, PWM brightness, ADC, sensors other than DHT11 and DHT22, other peripherals or ESP32 firmware.
+- The solver uses the lowest series resistance path to each rail and estimates relative brightness for individual LED branches. It suppresses unprotected LEDs and stops on direct opposing outputs. This is an approximation for digital circuits. It does not solve analog networks, parallel current sharing, LED chains, arbitrary analog electronics or device physics.
 - Only one sketch file is compiled. The bundled DHT libraries are always available. libraries.txt is optional and does not install arbitrary packages. Compilation and link errors appear in the monitor. Successful compilation alone does not imply support for every hardware peripheral.
 
 ### DHT11 and DHT22
 
-Add a DHT11 or DHT22, connect VCC to Uno 5V, GND to any Uno ground and DAT to one digital pin. Leave NC open. Select the sensor before running to set temperature and humidity (defaults are 25 C and 60%). The simulated module includes a pull-up. Match the pin number and sensor type in the sketch to the wiring.
+Add a DHT11 or DHT22, connect VCC to the simulated board supply and GND to board ground and DAT to one digital pin. Leave NC open. Select the sensor before running to set temperature and humidity (defaults are 25 C and 60%). The simulated module includes a pull-up. Match the pin number and sensor type in the sketch to the wiring.
 
 ```cpp
 #include <DHT.h>
@@ -100,6 +122,6 @@ IndexedDB holds one current project per workspace in this browser. **Save Projec
 
 Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open the printed URL including `/maxmodify/`.
 
-Run `npm run lint`, `npm run build`, `node smoke.mjs --video`, and `node uno-test.mjs`. Add `--live` to the Uno test for the deployed build. The tests launch Microsoft Edge through Playwright by default. Set BROWSER_CHANNEL to chrome to use Google Chrome. Run `node smoke.mjs --live` to verify the deployed version in an isolated browser context.
+Run `npm run lint`, `npm run build`, `node smoke.mjs --video`, `node uno-test.mjs`, and `node board-test.mjs`. Add `--live` to the Uno test for the deployed build. The tests launch Microsoft Edge through Playwright by default. Set BROWSER_CHANNEL to chrome to use Google Chrome. Run `node smoke.mjs --live` to verify the deployed version in an isolated browser context.
 
 The GitHub Actions workflow publishes dist to Pages on pushes to main. The hash routes use the same static entry point.

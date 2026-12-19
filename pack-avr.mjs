@@ -14,7 +14,16 @@ const read = (p) => readFile(root + "/dist/" + p);
 const gcc = await createAvrGcc({ read });
 const headers = {},
   objects = {};
+headers["avr/ServoTimers.h"] = await readFile("vendor/Servo/avr/ServoTimers.h");
+for (const name of [
+  "LiquidCrystal_I2C.h",
+  "Ultrasonic.h",
+  "MaxModifyEsp.h",
+  "ESP32Servo.h",
+])
+  headers[name] = await readFile("devices/" + name);
 for (const [dir, license, names] of [
+  ["Servo", "LICENSE.txt", ["Servo"]],
   ["Adafruit_Sensor", "LICENSE.txt", ["Adafruit_Sensor"]],
   ["DHT-sensor-library", "license.txt", ["DHT", "DHT_U"]],
 ]) {
@@ -57,5 +66,5 @@ const index = Buffer.from(
   JSON.stringify(files.map((p, i) => [p, buffers[i].length])) + "\n",
 );
 const packed = gzipSync(Buffer.concat([index, ...buffers]));
-await writeFile(out + "/uno-0.1.0-dht.bin", packed);
+await writeFile(out + "/boards-v1.bin", packed);
 console.log("AVR toolchain bytes:", packed.length);

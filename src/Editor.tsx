@@ -95,8 +95,8 @@ export default function Editor({
       </div>
       {tab === 2 && (
         <div style={{ padding: 10 }}>
-          DHT sensor library and Adafruit Unified Sensor are built in. Just
-          include DHT.h or DHT_U.h in your sketch.
+          Built in for the available parts: DHT.h, DHT_U.h, Servo.h,
+          Ultrasonic.h, Wire.h and LiquidCrystal_I2C.h. No entries required.
         </div>
       )}
       {draft !== null && (
@@ -144,7 +144,7 @@ export default function Editor({
         <code>
           {monitor ||
             (running
-              ? "Waiting for serial output?"
+              ? "Waiting for serial output..."
               : "Run a sketch to see serial output.")}
         </code>
       </div>

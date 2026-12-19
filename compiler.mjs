@@ -2,9 +2,7 @@
 import { createAvrGcc } from "./src/index.js";
 self.onmessage = async ({ data }) => {
   try {
-    const response = await fetch(
-      new URL("./uno-0.1.0-dht.bin", import.meta.url),
-    );
+    const response = await fetch(new URL("./boards-v1.bin", import.meta.url));
     if (!response.ok)
       throw Error("Compiler download failed: " + response.status);
     const bytes = new Uint8Array(
@@ -22,7 +20,16 @@ self.onmessage = async ({ data }) => {
     }
     const gcc = await createAvrGcc({ read: (name) => files.get(name) });
     const { hex, ok, log } = await gcc.buildSketch({
-      files: { "sketch.ino": data },
+      files: data.mapping
+        ? {
+            "sketch.ino":
+              '#include <MaxModifyEsp.h>\n#line 1 "sketch.ino"\n' + data.code,
+            "pinmap.h":
+              "static const uint8_t mmPins[40]={" +
+              data.mapping.join(",") +
+              "};",
+          }
+        : { "sketch.ino": data.code },
     });
     self.postMessage(ok ? { hex } : { error: log || "AVR compilation failed" });
   } catch (e) {

@@ -1,4 +1,5 @@
-﻿import { catalog, type Part } from "./model";
+import type { Readout } from "./boards";
+import { catalog, type Part } from "./model";
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 const dark = "#233044",
   steel = "#96a5b6",
@@ -50,6 +51,7 @@ function chip(x: number, y: number, n: number) {
   );
 }
 function Electronic({
+  readout,
   p,
   down,
   brightness,
@@ -57,6 +59,7 @@ function Electronic({
   p: Part;
   down: boolean;
   brightness: number;
+  readout?: Readout;
 }) {
   const { kind: k, color } = p,
     { w, h } = catalog[k],
@@ -246,7 +249,9 @@ function Electronic({
           {disc(c, 44, 43, steel)}
           {disc(c, 44, 38, dark)}
           {disc(c, 44, 30, "#475466")}
-          {box(c - 3, 10, 6, 22, white)}
+          <g transform={`rotate(${((p.setting ?? 50) - 50) * 2.7} 44 44)`}>
+            {box(c - 3, 10, 6, 22, white)}
+          </g>
         </>
       );
     case "dht11":
@@ -298,7 +303,7 @@ function Electronic({
         <>
           {board("#157956")}
           {box(13, 24, 254, 87, dark)}
-          {box(23, 35, 234, 64, "#2039a3")}
+          {box(23, 35, 234, 64, readout?.lit ? "#2039a3" : "#16224b")}
           {seq(32).map((i) => (
             <g key={i}>
               {box(
@@ -306,10 +311,24 @@ function Electronic({
                 41 + Math.floor(i / 16) * 28,
                 12,
                 24,
-                "#334dc2",
+                readout?.lit ? "#334dc2" : "#1f3060",
                 0,
               )}
             </g>
+          ))}
+          {readout?.rows?.map((line, i) => (
+            <text
+              data-row={i}
+              key={i}
+              xmlSpace="preserve"
+              fontFamily="monospace"
+              fontSize="20"
+              fill={readout.lit ? "white" : "#98abc8"}
+              x={Array.from({ length: 16 }, (_, n) => 31 + n * 14).join(" ")}
+              y={60 + i * 28}
+            >
+              {line}
+            </text>
           ))}
         </>
       );
@@ -320,7 +339,13 @@ function Electronic({
           {box(12, 12, 102, 80, "#154cb3")}
           {disc(50, 47, 33, "#336ee1")}
           {disc(50, 47, 18, white)}
-          {box(2, 40, 96, 14, white, 6)}
+          <g
+            data-angle={readout?.angle}
+            transform={`rotate(${(readout?.angle ?? 0) - 90} 50 47)`}
+          >
+            {box(2, 40, 96, 14, white, 6)}
+            {disc(90, 47, 3, dark)}
+          </g>
           {screw(50, 47)}
         </>
       );
@@ -331,7 +356,8 @@ function Electronic({
           {box(6, 0, w - 12, 31, "#5bb598")}
           {box(19, 38, 87, 68, "#2c8ff5")}
           {txt(c, 68, "RELAY", 14, white)}
-          {txt(c, 87, "5V DC", 11, white)}
+          {txt(c, 87, brightness ? "COM-NO" : "COM-NC", 11, white)}
+          {disc(105, 112, 6, brightness ? "#4eff87" : "#303d41")}
           {chip(35, 103, 4)}
         </>
       );
@@ -481,6 +507,7 @@ function Industrial({ p, on, down }: { p: Part; on: boolean; down: boolean }) {
   );
 }
 export default function Art({
+  readout,
   p,
   on = false,
   brightness = 0,
@@ -489,13 +516,19 @@ export default function Art({
   p: Part;
   on?: boolean;
   brightness?: number;
+  readout?: Readout;
   down?: boolean;
 }) {
   const { mode, pins, w, h } = catalog[p.kind];
   return (
     <g>
       {mode === "iot" ? (
-        <Electronic p={p} down={down} brightness={brightness} />
+        <Electronic
+          readout={readout}
+          p={p}
+          down={down}
+          brightness={brightness}
+        />
       ) : (
         <Industrial p={p} on={on} down={down} />
       )}

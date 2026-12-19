@@ -5,6 +5,7 @@ export type Part = Point & {
   kind: string;
   temperature?: number;
   humidity?: number;
+  setting?: number;
   angle: number;
   label: string;
   value: string;
@@ -193,6 +194,10 @@ export function validate(data: Project, mode: Mode) {
           p.temperature > (p.kind === "dht11" ? 50 : 80))) ||
       (p.humidity !== undefined &&
         (!Number.isFinite(p.humidity) || p.humidity < 0 || p.humidity > 100)) ||
+      (p.setting !== undefined &&
+        (!Number.isFinite(p.setting) ||
+          p.setting < (p.kind === "sonar" ? 2 : 0) ||
+          p.setting > (p.kind === "sonar" ? 400 : 100))) ||
       typeof p.label !== "string" ||
       typeof p.value !== "string" ||
       !color(p.color)

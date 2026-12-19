@@ -422,6 +422,10 @@ export default function Workspace({ mode }: { mode: Mode }) {
       e.button === 0 && !e.shiftKey
         ? parts.find((p) => p.id === id)
         : undefined;
+    if (run && device && ["pot", "sonar"].includes(device.kind)) {
+      select(device.id);
+      return;
+    }
     select(run ? "" : (device?.id ?? ""));
     const origin = { x: e.clientX, y: e.clientY };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -801,6 +805,7 @@ export default function Workspace({ mode }: { mode: Mode }) {
                     <Art
                       p={p}
                       on={on}
+                      readout={uno.displays[p.id]}
                       brightness={uno.brightness[p.id]}
                       down={active}
                     />
@@ -883,7 +888,13 @@ export default function Workspace({ mode }: { mode: Mode }) {
                           " °C / " +
                           (p.humidity ?? 60) +
                           "%"
-                        : p.value}{" "}
+                        : p.kind === "servo"
+                          ? (uno.displays[p.id]?.angle ?? 0) + "°"
+                          : p.kind === "sonar"
+                            ? (p.setting ?? 100) + " cm"
+                            : p.kind === "pot"
+                              ? (p.setting ?? 50) + "%"
+                              : p.value}{" "}
                       {on ? "• ON" : ""}
                     </text>
                   </g>
@@ -954,6 +965,33 @@ export default function Workspace({ mode }: { mode: Mode }) {
               <Plus />
             </button>
           </div>
+          {run && part && ["pot", "sonar"].includes(part.kind) && (
+            <div className="floater inspector">
+              {part.label}
+              <input
+                type="range"
+                aria-label="Adjust input"
+                min={part.kind === "pot" ? 0 : 2}
+                max={part.kind === "pot" ? 100 : 400}
+                value={part.setting ?? (part.kind === "pot" ? 50 : 100)}
+                onChange={(e) => {
+                  const setting = +e.target.value;
+                  setProject({
+                    ...project,
+                    parts: parts.map((p) =>
+                      p.id === part.id ? { ...part, setting } : p,
+                    ),
+                  });
+                  uno.adjust(part.id, setting);
+                }}
+              />
+              {part.setting ?? (part.kind === "pot" ? 50 : 100)}
+              {part.kind === "pot" ? "%" : " cm"}
+              <button onClick={() => select("")}>
+                <X />
+              </button>
+            </div>
+          )}
           {chosen && !library && !run && (
             <div className="floater inspector">
               {part ? (
@@ -966,7 +1004,33 @@ export default function Workspace({ mode }: { mode: Mode }) {
                       replace({ ...part, label: e.target.value })
                     }
                   />
-                  {part.kind === "dht11" || part.kind === "dht22" ? (
+                  {part.kind === "module" ? (
+                    <select
+                      title="Relay trigger"
+                      value={part.value || "high"}
+                      onChange={(e) =>
+                        replace({ ...part, value: e.target.value })
+                      }
+                    >
+                      <option value="high">Active HIGH</option>
+                      <option value="low">Active LOW</option>
+                    </select>
+                  ) : part.kind === "pot" || part.kind === "sonar" ? (
+                    <span>
+                      <input
+                        type="range"
+                        title={part.kind === "pot" ? "Position" : "Distance"}
+                        min={part.kind === "pot" ? 0 : 2}
+                        max={part.kind === "pot" ? 100 : 400}
+                        value={part.setting ?? (part.kind === "pot" ? 50 : 100)}
+                        onChange={(e) =>
+                          replace({ ...part, setting: +e.target.value })
+                        }
+                      />
+                      {part.setting ?? (part.kind === "pot" ? 50 : 100)}
+                      {part.kind === "pot" ? "%" : " cm"}
+                    </span>
+                  ) : part.kind === "dht11" || part.kind === "dht22" ? (
                     <span key={part.id}>
                       <input
                         type="number"
@@ -1092,7 +1156,11 @@ export default function Workspace({ mode }: { mode: Mode }) {
             (draft
               ? "Click a pin to finish • Click canvas to bend • Esc cancels"
               : iot
-                ? uno.status
+                ? !run &&
+                  uno.status === "Ready" &&
+                  parts.some((p) => p.kind === "esp")
+                  ? "ESP32 Arduino API / AVR compatibility"
+                  : uno.status
                 : run
                   ? "DC live • Hold buttons or toggle switches"
                   : "24 V DC simulation • AC equipment is wiring only")}
