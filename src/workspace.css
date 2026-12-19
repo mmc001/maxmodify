@@ -1,0 +1,327 @@
+﻿.work {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  font-size: 13px;
+  --line: #dae2ef;
+  user-select: none;
+}
+.bar,
+.bar a,
+.work button:not(.monaco-editor *),
+.bench,
+.floater,
+.status,
+.library > div,
+.tabs,
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.bar {
+  min-height: 54px;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 12px;
+  flex-wrap: wrap;
+  box-shadow: 0 2px 8px #2436510a;
+  z-index: 2;
+}
+.bar a {
+  font-size: 17px;
+  color: #101e36;
+  letter-spacing: -0.5px;
+}
+.bar img {
+  width: 29px;
+}
+.bar .mode {
+  color: #55647c;
+  padding: 0 10px 0 4px;
+}
+.bar i {
+  height: 23px;
+  border-left: 1px solid var(--line);
+  margin: 0 4px;
+}
+.work button:not(.monaco-editor *) {
+  background: white;
+  color: #394c66;
+  font-size: 13px;
+  white-space: nowrap;
+  border-radius: 6px;
+  padding: 8px;
+  justify-content: center;
+  line-height: 18px;
+}
+.work button:not(.monaco-editor *):hover {
+  background: #edf3fc;
+  filter: none;
+}
+.work button.add:not(.monaco-editor *) {
+  background: var(--blue);
+  color: white;
+  padding: 8px 13px;
+}
+.work button.run:not(.monaco-editor *) {
+  background: #097d59;
+  color: white;
+  padding: 8px 13px;
+}
+.work .lucide {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.9;
+}
+.bench {
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+  gap: 0;
+}
+.editor,
+.source,
+.library {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.source,
+.monaco-host {
+  flex: 1;
+  min-height: 0;
+}
+.split {
+  width: 6px;
+  cursor: col-resize;
+  background: #e6ecf4;
+  touch-action: none;
+}
+.split:hover {
+  background: #96b4fa;
+}
+.tabs {
+  padding: 4px;
+  background: #f3f6fc;
+  border-bottom: 1px solid var(--line);
+  overflow: auto;
+  flex-shrink: 0;
+}
+.tabs button:not(.monaco-editor *) {
+  font-family: monospace;
+  background: transparent;
+}
+.tabs .current:not(.monaco-editor *) {
+  background: white;
+  box-shadow: 0 1px 3px #22335520;
+  color: #194fcc;
+}
+.monitor {
+  border-top: 1px solid var(--line);
+  overflow: auto;
+  background: #f9fbfe;
+}
+.monitor div {
+  font-weight: bold;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  cursor: row-resize;
+  touch-action: none;
+}
+.monitor code {
+  display: block;
+  color: #697995;
+  padding: 14px;
+  line-height: 1.6;
+}
+.canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.canvas > svg {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.canvas > svg.drawing,
+.drawing [data-part] {
+  cursor: crosshair !important;
+}
+[data-pin] {
+  cursor: crosshair;
+}
+[data-pin]:hover circle:last-child {
+  fill: #2a90ff88;
+  stroke: #195bec;
+  stroke-width: 2;
+}
+.floater {
+  position: absolute;
+  z-index: 3;
+  background: white;
+  padding: 4px;
+  box-shadow: 0 3px 14px #172d5015;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  max-width: 96%;
+  flex-wrap: wrap;
+}
+.colors {
+  top: 10px;
+  left: 12px;
+  gap: 10px;
+  padding: 10px 13px;
+}
+.colors button:not(.monaco-editor *) {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border-radius: 50%;
+}
+.picked {
+  outline: 1px solid #41516c;
+  outline-offset: 3px;
+}
+.work input:not(.monaco-editor *) {
+  border: 1px solid #d4ddeb;
+  margin: 0;
+  padding: 7px;
+  border-radius: 5px;
+  color: #26364d;
+  min-width: 0;
+}
+.work input[type="color"]:not(.monaco-editor *) {
+  width: 24px;
+  height: 21px;
+  padding: 0;
+  border: none;
+}
+.inspector {
+  left: 12px;
+  bottom: 12px;
+  padding-left: 9px;
+}
+.inspector input {
+  width: 86px;
+}
+.zoom {
+  top: 10px;
+  right: 12px;
+  gap: 0;
+}
+.context,
+.confirm {
+  position: fixed;
+}
+.confirm {
+  left: 50%;
+  transform: translateX(-50%);
+  top: 12%;
+  padding-left: 14px;
+}
+.library {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: white;
+  z-index: 4;
+  width: min(316px, 94%);
+  border-left: 1px solid var(--line);
+  box-shadow: -5px 0 18px #15243b10;
+  padding: 12px;
+  gap: 10px;
+}
+.bench {
+  position: relative;
+}
+.library > div {
+  justify-content: space-between;
+  font-size: 16px;
+}
+.library section {
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: auto;
+}
+.library section button:not(.monaco-editor *) {
+  justify-content: flex-start;
+  gap: 13px;
+  flex-shrink: 0;
+  text-align: left;
+  white-space: normal;
+  border-bottom: 1px solid #edf1f7;
+}
+.library section svg {
+  flex: none;
+}
+.status {
+  background: #122649;
+  color: #edf3ff;
+  padding: 6px 14px;
+  font-size: 12px;
+  gap: 20px;
+}
+.status span:first-child {
+  margin-right: auto;
+}
+.empty,
+.loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  flex-direction: column;
+  gap: 12px;
+  width: 94%;
+  text-align: center;
+  color: #566885;
+}
+.empty b {
+  font-size: 19px;
+  color: #142844;
+}
+.empty > .lucide {
+  width: 36px;
+  height: 36px;
+  color: var(--blue);
+}
+.loading {
+  inset: 0;
+  transform: none;
+  background: white;
+  width: 100%;
+  z-index: 6;
+}
+@media (max-width: 860px) {
+  .bar {
+    gap: 1px;
+    padding: 4px;
+  }
+  .bar i,
+  .mode,
+  .status span:nth-child(2) {
+    display: none;
+  }
+  .status {
+    font-size: 10px;
+  }
+  .work button:not(.monaco-editor *) {
+    padding: 6px;
+  }
+  .zoom {
+    top: 57px;
+  }
+  .inspector {
+    bottom: 5px;
+  }
+  .bar a {
+    font-size: 14px;
+  }
+}
