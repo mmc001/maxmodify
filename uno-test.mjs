@@ -125,35 +125,36 @@ async function message(text) {
 }
 try {
   await p.goto(url);
-  for (const k of ["uno", "res", "led"]) await add(k);
-  await wire("uno1.D3", "res1.1");
-  await wire("res1.2", "led1.A");
-  await wire("led1.K", "uno1.GND3");
-  await run(blink(3, 1000));
-  await edges("led1", 4, 1000);
-  await stop();
-  await run(blink(3, 200));
-  await edges("led1", 5, 200);
-  await stop();
-  await run(blink(5, 200));
-  await dark();
-  await remove(0);
-  await wire("uno1.D5", "res1.1");
-  await run(blink(5, 200));
-  await edges("led1", 4, 200);
-  await stop();
-  await remove(1);
-  await run(blink(5, 200));
-  await message("disconnected");
-  await dark();
-  console.log("Pin mismatch, rewiring and ground removal passed");
-  await wire("led1.K", "uno1.GND2");
-  await add("res");
-  await add("led");
-  await wire("uno1.D3", "res2.1");
-  await wire("res2.2", "led2.A");
-  await wire("led2.K", "uno1.GND");
-  await run(`unsigned long last=0; bool level=false; int pause=100;
+  if (!process.argv.includes("--dht")) {
+    for (const k of ["uno", "res", "led"]) await add(k);
+    await wire("uno1.D3", "res1.1");
+    await wire("res1.2", "led1.A");
+    await wire("led1.K", "uno1.GND3");
+    await run(blink(3, 1000));
+    await edges("led1", 4, 1000);
+    await stop();
+    await run(blink(3, 200));
+    await edges("led1", 5, 200);
+    await stop();
+    await run(blink(5, 200));
+    await dark();
+    await remove(0);
+    await wire("uno1.D5", "res1.1");
+    await run(blink(5, 200));
+    await edges("led1", 4, 200);
+    await stop();
+    await remove(1);
+    await run(blink(5, 200));
+    await message("disconnected");
+    await dark();
+    console.log("Pin mismatch, rewiring and ground removal passed");
+    await wire("led1.K", "uno1.GND2");
+    await add("res");
+    await add("led");
+    await wire("uno1.D3", "res2.1");
+    await wire("res2.2", "led2.A");
+    await wire("led2.K", "uno1.GND");
+    await run(`unsigned long last=0; bool level=false; int pause=100;
  void setup(){
  Serial.begin(9600);pinMode(3,OUTPUT);pinMode(5,OUTPUT);
  pinMode(7,INPUT_PULLUP);pinMode(6,INPUT);
@@ -168,69 +169,116 @@ try {
  if(digitalRead(pin)==LOW)digitalWrite(pin,HIGH);else digitalWrite(pin,LOW);
  delay(duration);
  }`);
-  await message("sum=9");
-  await message("1");
-  await edges("led1", 6, 150);
-  await edges("led2", 4, 300);
-  await stop();
-  await run("void setup(){badCall();} void loop(){}");
-  await message("badCall");
-  await run("void setup(){while(true){}} void loop(){}");
-  await p.waitForTimeout(220);
-  await stop();
-  await run(blink(3, 200));
-  await edges("led2", 3, 200);
-  await stop();
-  await tool("New Project");
-  await p.getByText("Start blank").click();
-  for (const k of ["uno", "led"]) await add(k);
-  await wire("uno1.D3", "led1.A");
-  await wire("led1.K", "uno1.GND");
-  await run(blink(3, 200));
-  await message("missing current-limiting resistor");
-  await dark();
-  await remove(1);
-  await remove(0);
-  await wire("uno1.D3", "led1.K");
-  await wire("led1.A", "uno1.GND");
-  await run(blink(3, 200));
-  await message("reversed LED polarity");
-  await dark();
-  await wire("uno1.D3", "uno1.GND2");
-  await run(blink(3, 200));
-  await message("Short circuit");
-  await tool("New Project");
-  await p.getByText("Start blank").click();
-  for (const k of ["uno", "res", "led", "button"]) await add(k);
-  await el("[data-part=res1]").click();
-  await el('input[title="Value"]').fill("1k");
-  await wire("uno1.D3", "res1.1");
-  await wire("res1.2", "led1.A");
-  await wire("led1.K", "uno1.GND3");
-  await wire("button1.1", "uno1.D7");
-  await wire("button1.2", "uno1.GND");
-  await run(
-    "void setup(){pinMode(7,INPUT_PULLUP);pinMode(3,OUTPUT);} void loop(){digitalWrite(3,!digitalRead(7));}",
-  );
-  const button = el("[data-part=button1]");
-  await button.hover();
-  await p.mouse.down();
-  await el("[data-part=led1][data-on=true]").waitFor();
-  assert.equal(
-    await el("[data-part=led1]").getAttribute("data-brightness"),
-    "0.22",
-  );
-  await p.mouse.up();
-  await el("[data-part=led1][data-on=false]").waitFor();
-  await stop();
-  console.log(
-    "Resistor, polarity, short, pull-up button and brightness tests passed",
-  );
+    await message("sum=9");
+    await message("1");
+    await edges("led1", 6, 150);
+    await edges("led2", 4, 300);
+    await stop();
+    await run("void setup(){badCall();} void loop(){}");
+    await message("badCall");
+    await run("void setup(){while(true){}} void loop(){}");
+    await p.waitForTimeout(220);
+    await stop();
+    await run(blink(3, 200));
+    await edges("led2", 3, 200);
+    await stop();
+    await tool("New Project");
+    await p.getByText("Start blank").click();
+    for (const k of ["uno", "led"]) await add(k);
+    await wire("uno1.D3", "led1.A");
+    await wire("led1.K", "uno1.GND");
+    await run(blink(3, 200));
+    await message("missing current-limiting resistor");
+    await dark();
+    await remove(1);
+    await remove(0);
+    await wire("uno1.D3", "led1.K");
+    await wire("led1.A", "uno1.GND");
+    await run(blink(3, 200));
+    await message("reversed LED polarity");
+    await dark();
+    await wire("uno1.D3", "uno1.GND2");
+    await run(blink(3, 200));
+    await message("Short circuit");
+    await tool("New Project");
+    await p.getByText("Start blank").click();
+    for (const k of ["uno", "res", "led", "button"]) await add(k);
+    await el("[data-part=res1]").click();
+    await el('input[title="Value"]').fill("1k");
+    await wire("uno1.D3", "res1.1");
+    await wire("res1.2", "led1.A");
+    await wire("led1.K", "uno1.GND3");
+    await wire("button1.1", "uno1.D7");
+    await wire("button1.2", "uno1.GND");
+    await run(
+      "void setup(){pinMode(7,INPUT_PULLUP);pinMode(3,OUTPUT);} void loop(){digitalWrite(3,!digitalRead(7));}",
+    );
+    const button = el("[data-part=button1]");
+    await button.hover();
+    await p.mouse.down();
+    await el("[data-part=led1][data-on=true]").waitFor();
+    assert.equal(
+      await el("[data-part=led1]").getAttribute("data-brightness"),
+      "0.22",
+    );
+    await p.mouse.up();
+    await el("[data-part=led1][data-on=false]").waitFor();
+    await stop();
+    console.log(
+      "Resistor, polarity, short, pull-up button and brightness tests passed",
+    );
+  }
+  for (const kind of ["dht11", "dht22"]) {
+    await tool("New Project");
+    await p.getByText("Start blank").click();
+    await add("uno");
+    await add(kind);
+    const id = kind + "1";
+    if (kind === "dht22") {
+      await el('input[title="Temperature (C)"]').fill("-8.4");
+      await el('input[title="Humidity (%)"]').fill("72.3");
+      await el('input[title="Humidity (%)"]').blur();
+      await p.getByText("libraries.txt", { exact: true }).click();
+      await el(".monaco-editor .view-lines").first().click();
+      await p.keyboard.insertText(
+        "DHT sensor library\nAdafruit Unified Sensor",
+      );
+      await p.getByText("sketch.ino", { exact: true }).click();
+    }
+    await wire("uno1.5V", id + ".VCC");
+    await wire("uno1.GND3", id + ".GND");
+    await wire("uno1.D2", id + ".DAT");
+    const sketch = `#include <DHT.h>
+ DHT sensor(2,${kind.toUpperCase()});
+ void setup(){Serial.begin(9600);sensor.begin();}
+ void loop(){
+ Serial.print("T=");Serial.println(sensor.readTemperature(),1);
+ Serial.print("H=");Serial.println(sensor.readHumidity(),1);
+ delay(2100);
+ }`;
+    await run(sketch);
+    await message(kind === "dht11" ? "T=25.0" : "T=-8.4");
+    await message(kind === "dht11" ? "H=60.0" : "H=72.3");
+    await stop();
+    await run(`#include <Adafruit_Sensor.h>
+ #include <DHT_U.h>
+ DHT_Unified dht(2,${kind.toUpperCase()});
+ void setup(){Serial.begin(9600);dht.begin();}
+ void loop(){sensors_event_t e;dht.temperature().getEvent(&e);Serial.println(e.temperature,1);delay(2100);}`);
+    await message(kind === "dht11" ? "25.0" : "-8.4");
+    await stop();
+    await remove(2);
+    await run(sketch);
+    await message("connect DAT");
+    await message("T=nan");
+    await stop();
+    console.log(
+      kind,
+      "DHT.h, DHT_U.h, sensor values, disconnected data test passed",
+    );
+  }
   assert.deepEqual(requests, []);
-  console.log(
-    "Independent timing, Serial, functions, control flow, GCC errors, infinite loop stop and restart passed",
-    url,
-  );
+  console.log("Uno tests passed", url);
 } catch (e) {
   console.log(
     await el(".status").innerText(),

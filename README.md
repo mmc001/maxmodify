@@ -65,8 +65,28 @@ The first run downloads about 6 MB of static compiler files. A Web Worker runs A
 
 - The compiler supports Arduino C++ sketches with setup, loop, functions, constants, arithmetic, branches, loops, millis, delay and digital I/O. Serial.begin, print and println use the emulated USART. The monitor keeps the latest 8192 characters. There is no serial input.
 - GPIO D0 through D13, the 5V rail, GND, GND2 and GND3, resistors, LEDs, push buttons and breadboard strips participate in the digital model. Buttons join pins 1 and 3 on one side and 2 and 4 on the other. Press to connect both sides. Floating inputs default low. Internal pull-ups are modeled as weak sources.
-- The solver uses the lowest series resistance path to each rail and estimates relative brightness for individual LED branches. It suppresses unprotected LEDs and stops on direct opposing outputs. This is an approximation for digital circuits. It does not solve analog networks, parallel current sharing, LED chains, PWM brightness, ADC, external sensors, other peripherals or ESP32 firmware.
-- Only one sketch file is compiled. libraries.txt is informational. No automatic package installation or support for arbitrary external libraries. Compilation and link errors appear in the monitor. Successful compilation alone does not imply support for every hardware peripheral.
+- The solver uses the lowest series resistance path to each rail and estimates relative brightness for individual LED branches. It suppresses unprotected LEDs and stops on direct opposing outputs. This is an approximation for digital circuits. It does not solve analog networks, parallel current sharing, LED chains, PWM brightness, ADC, sensors other than DHT11 and DHT22, other peripherals or ESP32 firmware.
+- Only one sketch file is compiled. The bundled DHT libraries are always available. libraries.txt is optional and does not install arbitrary packages. Compilation and link errors appear in the monitor. Successful compilation alone does not imply support for every hardware peripheral.
+
+### DHT11 and DHT22
+
+Add a DHT11 or DHT22, connect VCC to Uno 5V, GND to any Uno ground and DAT to one digital pin. Leave NC open. Select the sensor before running to set temperature and humidity (defaults are 25 C and 60%). The simulated module includes a pull-up. Match the pin number and sensor type in the sketch to the wiring.
+
+```cpp
+#include <DHT.h>
+DHT sensor(2, DHT22);
+void setup() {
+  Serial.begin(9600);
+  sensor.begin();
+}
+void loop() {
+  Serial.println(sensor.readTemperature());
+  Serial.println(sensor.readHumidity());
+  delay(2100);
+}
+```
+
+No libraries.txt entries are needed. The build compiles the vendored sources of [Adafruit DHT sensor library 1.4.7](https://github.com/adafruit/DHT-sensor-library/tree/1.4.7) and [Adafruit Unified Sensor 1.2.0](https://github.com/adafruit/Adafruit_Sensor/tree/1.2.0) into the AVR archive. Their original license files are included in vendor and published under avr/LICENSES. The libraries decode simulated data pulses and checksum on the wired input. Both DHT.h and DHT_U.h are tested with `node uno-test.mjs --dht`.
 
 ### Compiler distribution
 

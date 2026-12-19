@@ -3,6 +3,8 @@ export type Point = { x: number; y: number };
 export type Part = Point & {
   id: string;
   kind: string;
+  temperature?: number;
+  humidity?: number;
   angle: number;
   label: string;
   value: string;
@@ -185,6 +187,12 @@ export function validate(data: Project, mode: Mode) {
       catalog[p.kind]?.mode !== mode ||
       !point(p) ||
       ![0, 90, 180, 270].includes(p.angle) ||
+      (p.temperature !== undefined &&
+        (!Number.isFinite(p.temperature) ||
+          p.temperature < (p.kind === "dht11" ? 0 : -40) ||
+          p.temperature > (p.kind === "dht11" ? 50 : 80))) ||
+      (p.humidity !== undefined &&
+        (!Number.isFinite(p.humidity) || p.humidity < 0 || p.humidity > 100)) ||
       typeof p.label !== "string" ||
       typeof p.value !== "string" ||
       !color(p.color)

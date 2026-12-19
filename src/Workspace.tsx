@@ -877,7 +877,14 @@ export default function Workspace({ mode }: { mode: Mode }) {
                       textAnchor="middle"
                       fill="#253552"
                     >
-                      {p.label} {p.value} {on ? "• ON" : ""}
+                      {p.label}{" "}
+                      {["dht11", "dht22"].includes(p.kind)
+                        ? (p.temperature ?? 25) +
+                          " °C / " +
+                          (p.humidity ?? 60) +
+                          "%"
+                        : p.value}{" "}
+                      {on ? "• ON" : ""}
                     </text>
                   </g>
                 );
@@ -959,14 +966,52 @@ export default function Workspace({ mode }: { mode: Mode }) {
                       replace({ ...part, label: e.target.value })
                     }
                   />
-                  <input
-                    title={part.kind === "aux" ? "Linked relay ID" : "Value"}
-                    placeholder={part.kind === "aux" ? "Relay ID" : "Value"}
-                    value={part.value}
-                    onChange={(e) =>
-                      replace({ ...part, value: e.target.value })
-                    }
-                  />
+                  {part.kind === "dht11" || part.kind === "dht22" ? (
+                    <span key={part.id}>
+                      <input
+                        type="number"
+                        title="Temperature (C)"
+                        step="0.1"
+                        min={part.kind === "dht11" ? 0 : -40}
+                        max={part.kind === "dht11" ? 50 : 80}
+                        defaultValue={part.temperature ?? 25}
+                        onBlur={(e) => {
+                          const input = e.target;
+                          if (input.validity.valid && input.value !== "")
+                            replace({
+                              ...part,
+                              temperature: input.valueAsNumber,
+                            });
+                          else input.value = String(part.temperature ?? 25);
+                        }}
+                      />{" "}
+                      °C
+                      <input
+                        type="number"
+                        title="Humidity (%)"
+                        step="0.1"
+                        min={0}
+                        max={100}
+                        defaultValue={part.humidity ?? 60}
+                        onBlur={(e) => {
+                          const input = e.target;
+                          if (input.validity.valid && input.value !== "")
+                            replace({ ...part, humidity: input.valueAsNumber });
+                          else input.value = String(part.humidity ?? 60);
+                        }}
+                      />{" "}
+                      %
+                    </span>
+                  ) : (
+                    <input
+                      title={part.kind === "aux" ? "Linked relay ID" : "Value"}
+                      placeholder={part.kind === "aux" ? "Relay ID" : "Value"}
+                      value={part.value}
+                      onChange={(e) =>
+                        replace({ ...part, value: e.target.value })
+                      }
+                    />
+                  )}{" "}
                   {["lamp", "led"].includes(part.kind) && (
                     <input
                       type="color"

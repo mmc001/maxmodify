@@ -93,6 +93,12 @@ export default function Editor({
           </button>
         ))}
       </div>
+      {tab === 2 && (
+        <div style={{ padding: 10 }}>
+          DHT sensor library and Adafruit Unified Sensor are built in. Just
+          include DHT.h or DHT_U.h in your sketch.
+        </div>
+      )}
       {draft !== null && (
         <div className="tabs">
           {error ? "Invalid circuit" : "Unsaved diagram"}

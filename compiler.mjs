@@ -1,8 +1,10 @@
-﻿// Standalone compiler worker. Sketch text is a file in GCC's in-memory filesystem.
+// Standalone compiler worker. Sketch text is a file in GCC's in-memory filesystem.
 import { createAvrGcc } from "./src/index.js";
 self.onmessage = async ({ data }) => {
   try {
-    const response = await fetch(new URL("./uno-0.1.0.bin", import.meta.url));
+    const response = await fetch(
+      new URL("./uno-0.1.0-dht.bin", import.meta.url),
+    );
     if (!response.ok)
       throw Error("Compiler download failed: " + response.status);
     const bytes = new Uint8Array(

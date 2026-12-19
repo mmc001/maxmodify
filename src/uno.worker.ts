@@ -1,4 +1,5 @@
-﻿import {
+import { dhtBus } from "./dht";
+import {
   AVRIOPort,
   AVRTimer,
   AVRUSART,
@@ -51,11 +52,13 @@ function execute(hex: string, circuit: Circuit) {
     port: i < 8 ? d : b,
     index: i % 8,
   }));
+  const dht = dhtBus(cpu, pins);
   let state: ReturnType<typeof resolve>;
   let dirty = false;
   function update() {
     const gpio = pins.map(({ port, index }) => port.pinState(index));
     state = resolve(gpio);
+    dht(state.devices, gpio, state.levels);
     pins.forEach(({ port, index }, i) => {
       if (gpio[i] === PinState.Input || gpio[i] === PinState.InputPullUp)
         port.setPin(index, state.levels[i]);

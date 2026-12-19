@@ -51,15 +51,28 @@ export function useUno() {
       fail("Place exactly one Arduino Uno R3 to run.");
       return;
     }
-    const note = libraries.trim()
-      ? "libraries.txt does not install packages. Only bundled headers are available."
+    const unsupported = libraries
+      .split(/\r?\n/)
+      .map((line) => line.split("#")[0].trim())
+      .filter(
+        (name) =>
+          name &&
+          ![
+            "dht sensor library",
+            "adafruit unified sensor",
+            "wire",
+            "spi",
+          ].includes(name.toLowerCase()),
+      );
+    const note = unsupported.length
+      ? "Not bundled: " + unsupported.join(", ")
       : "";
     report(note);
     setStatus("Compiling locally • AVR GCC");
     setActive(true);
     try {
       const compiler = new Worker(
-        import.meta.env.BASE_URL + "avr/compiler.mjs",
+        import.meta.env.BASE_URL + "avr/compiler.mjs?v=dht1",
         { type: "module" },
       );
       watch(compiler);

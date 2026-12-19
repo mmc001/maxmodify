@@ -55,10 +55,38 @@ export function unoNet({ parts, wires }: Circuit, pressed: string[]) {
       if (!ohms) join(k + "1", k + "2");
       else resistors.push([k + "1", k + "2", ohms]);
     }
-    if (!["uno", "led", "res", "button", "bread"].includes(p.kind))
+    if (
+      !["uno", "led", "res", "button", "bread", "dht11", "dht22"].includes(
+        p.kind,
+      )
+    )
       warnings.add(p.id + ": unsupported device (wiring only)");
   }
   // Collapse ideal wiring first, then find series paths to voltage sources.
+  const sensors = parts.filter((p) => p.kind === "dht11" || p.kind === "dht22");
+  const devices = sensors.flatMap((part) => {
+    const line = root(part.id + ".DAT");
+    const pin = pins.findIndex((p) => root(p) === line);
+    if (
+      root(part.id + ".VCC") !== root(supply) ||
+      root(part.id + ".GND") !== root(ground)
+    ) {
+      warnings.add(part.id + ": connect VCC to 5V and GND to Uno ground");
+      return [];
+    }
+    if (
+      pin < 0 ||
+      line === root(supply) ||
+      line === root(ground) ||
+      sensors.some(
+        (other) => other !== part && root(other.id + ".DAT") === line,
+      )
+    ) {
+      warnings.add(part.id + ": connect DAT to a dedicated digital pin");
+      return [];
+    }
+    return [{ part, pin }];
+  });
   const sources = [ground, supply, ...pins];
   const nets = [
     ...new Set(
@@ -153,6 +181,6 @@ export function unoNet({ parts, wires }: Circuit, pressed: string[]) {
       )
         brightness[id] = Math.min(1, 220 / r);
     }
-    return { brightness, levels, warnings: [...warnings] };
+    return { brightness, levels, devices, warnings: [...warnings] };
   };
 }
