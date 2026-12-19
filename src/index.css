@@ -4,8 +4,8 @@ body{margin:0}
 #root{min-height:100vh;display:flex;flex-direction:column}
 header{background:white;border-bottom:1px solid #e1e6ee}
 nav,main,footer{width:min(1100px,91%);margin:auto}
-nav,footer,.row,strong,button,h2,a,.output{display:flex;align-items:center;gap:10px}
-nav,footer{justify-content:space-between;height:76px}
+nav,.row,strong,button,h2,a,.output{display:flex;align-items:center;gap:10px}
+nav{justify-content:space-between;height:76px}
 strong{font-size:23px;font-weight:850;letter-spacing:-1px}
 img{width:37px}
 button,a{font:inherit;font-weight:750;font-size:15px;cursor:pointer;text-decoration:none}
@@ -34,7 +34,37 @@ h2 svg{color:var(--blue);flex:none}
 .body .launch{font-size:15px;gap:10px;margin-top:auto;justify-content:space-between}
 .amber .launch{background:#ffb32c;color:#302006}
 .amber .launch svg:not(.art){color:inherit}
-footer{border-top:1px solid #dee5f0;margin:0 auto;color:#63718a;font-size:14px}
+.home-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 36px;
+  align-items: center;
+  margin: 0 auto;
+  padding: 22px 0 24px;
+  border-top: 1px solid #d8e1ef;
+  color: #55647c;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.home-footer span {color: #243857; font-weight: 700}
+.home-footer .support {justify-self: end; max-width: 42ch; text-align: right; text-wrap: balance}
+.home-footer .support a {
+  display: inline;
+  font-weight: 650;
+  font-size: inherit;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.home-footer .support a:hover {color: #153893}
+.home-footer small, .home-footer .repository {font-size: 12px}
+.home-footer .repository {justify-self: end}
+@media (max-width: 800px) {
+  .home-footer {grid-template-columns: 1fr; gap: 12px; max-width: 540px; padding: 20px 0}
+  .home-footer .support, .home-footer .repository {justify-self: start; text-align: left; text-wrap: normal}
+  .home-footer small {grid-row: 4}
+}
 a{color:#40506c;font-size:14px;gap:4px}
 a:hover{color:var(--blue)}
 dialog{width:min(92%,480px);padding:32px;overflow:auto;color:inherit}
@@ -60,6 +90,6 @@ main{max-width:540px;padding:36px 0}
 strong{font-size:19px;gap:6px}
 img{width:31px}
 .guide{font-size:13px;padding:9px}
-nav,footer{height:66px}
-footer,a{font-size:12px}
+nav{height:66px}
+a{font-size:12px}
 }

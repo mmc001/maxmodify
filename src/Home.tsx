@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ArrowRight, ArrowUpRight, Cpu, Zap } from "lucide-react";
 import Hardware from "./Hardware";
 const labs = [
@@ -16,6 +17,7 @@ const labs = [
 ];
 
 export default function Home() {
+  const [year] = useState(() => new Date().getFullYear());
   return (
     <>
       <header>
@@ -62,10 +64,19 @@ export default function Home() {
           ))}
         </div>
       </main>
-      <footer>
-        © 2026 MaxModify
-        <a href="https://github.com/mmc001/maxmodify">
-          View on GitHub <ArrowUpRight size={16} />
+      <footer className="home-footer">
+        <div>
+          Developed and maintained by <span>Warayut Saena</span>
+          <br />
+          Phuket Rajabhat University, Thailand
+        </div>
+        <div className="support">
+          For technical support or to report an issue, please contact{" "}
+          <a href="mailto:warayut@pkru.ac.th">warayut@pkru.ac.th</a>.
+        </div>
+        <small>&copy; {year} MaxModify. All rights reserved.</small>
+        <a className="repository" href="https://github.com/mmc001/maxmodify">
+          View on GitHub <ArrowUpRight size={15} aria-hidden="true" />
         </a>
       </footer>
     </>
